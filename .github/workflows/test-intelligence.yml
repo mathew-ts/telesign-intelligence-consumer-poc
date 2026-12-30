@@ -43,9 +43,10 @@ jobs:
       - name: Call published Intelligence Action
         id: intelligence
         uses: mathew-ts/telesign-intelligence-action-poc@v0.1.1
+        env:
+          TELESIGN_API_KEY: ${{ secrets.TELESIGN_API_KEY }}
         with:
           customer-id: ${{ inputs.customer_id }}
-          api-key: ${{ secrets.TELESIGN_API_KEY }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
 
