@@ -23,7 +23,6 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-
     steps:
       - name: Mask sensitive values in subsequent logs
         shell: bash
@@ -43,7 +42,7 @@ jobs:
 
       - name: Call published Intelligence Action
         id: intelligence
-        uses: mathew-ts/telesign-intelligence-action-poc@v0.1.0
+        uses: mathew-ts/telesign-intelligence-action-poc@v0.1.1
         with:
           customer-id: ${{ inputs.customer_id }}
           api-key: ${{ secrets.TELESIGN_API_KEY }}
