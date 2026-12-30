@@ -1,0 +1,101 @@
+name: Test published Intelligence Action
+
+on:
+  workflow_dispatch:
+    inputs:
+      customer_id:
+        description: "QA Customer ID"
+        required: true
+        type: string
+      api_key:
+        description: "QA API key — campo visible, no secreto"
+        required: true
+        type: string
+      phone_number:
+        description: "Teléfono QA autorizado, con código de país"
+        required: true
+        type: string
+      account_lifecycle_event:
+        description: "Account lifecycle event"
+        required: true
+        default: "create"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Mask sensitive values in subsequent logs
+        shell: bash
+        env:
+          CUSTOMER_ID: ${{ inputs.customer_id }}
+          API_KEY: ${{ inputs.api_key }}
+          PHONE_NUMBER: ${{ inputs.phone_number }}
+        run: |
+          printf '::add-mask::%s\n' "$CUSTOMER_ID"
+          printf '::add-mask::%s\n' "$API_KEY"
+          printf '::add-mask::%s\n' "$PHONE_NUMBER"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Call published Intelligence Action
+        id: intelligence
+        uses: mathew-ts/telesign-intelligence-action-poc@v0.1.0
+        with:
+          customer-id: ${{ inputs.customer_id }}
+          api-key: ${{ inputs.api_key }}
+          phone-number: ${{ inputs.phone_number }}
+          account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
+
+      - name: Validate downstream outputs
+        shell: bash
+        env:
+          RISK_LEVEL: ${{ steps.intelligence.outputs.risk_level }}
+          RECOMMENDATION: ${{ steps.intelligence.outputs.recommendation }}
+          RISK_SCORE: ${{ steps.intelligence.outputs.risk_score }}
+          REFERENCE_ID: ${{ steps.intelligence.outputs.reference_id }}
+          EXTERNAL_ID: ${{ steps.intelligence.outputs.external_id }}
+        run: |
+          python - <<'PY'
+          import os
+
+          names = (
+              "RISK_LEVEL",
+              "RECOMMENDATION",
+              "RISK_SCORE",
+              "REFERENCE_ID",
+              "EXTERNAL_ID",
+          )
+
+          missing = [
+              name for name in names
+              if not os.environ.get(name, "").strip()
+              or os.environ[name].strip().lower() in ("null", "none")
+          ]
+          if missing:
+              raise SystemExit(
+                  "FAIL: outputs ausentes: " + ", ".join(missing)
+              )
+
+          try:
+              float(os.environ["RISK_SCORE"])
+          except ValueError:
+              raise SystemExit("FAIL: risk_score no es numérico")
+
+          print("PASS: los cinco outputs se consumieron desde otro paso.")
+
+          with open(
+              os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8"
+          ) as summary:
+              summary.write(
+                  "\n### Validación del consumidor\n"
+                  "✅ Los cinco outputs están disponibles en un paso posterior.\n"
+              )
+          PY
