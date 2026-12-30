@@ -7,10 +7,6 @@ on:
         description: "QA Customer ID"
         required: true
         type: string
-      api_key:
-        description: "QA API key — campo visible, no secreto"
-        required: true
-        type: string
       phone_number:
         description: "Teléfono QA autorizado, con código de país"
         required: true
@@ -33,7 +29,7 @@ jobs:
         shell: bash
         env:
           CUSTOMER_ID: ${{ inputs.customer_id }}
-          API_KEY: ${{ inputs.api_key }}
+          API_KEY: ${{ secrets.TELESIGN_API_KEY }}
           PHONE_NUMBER: ${{ inputs.phone_number }}
         run: |
           printf '::add-mask::%s\n' "$CUSTOMER_ID"
@@ -50,7 +46,7 @@ jobs:
         uses: mathew-ts/telesign-intelligence-action-poc@v0.1.0
         with:
           customer-id: ${{ inputs.customer_id }}
-          api-key: ${{ inputs.api_key }}
+          api-key: ${{ secrets.TELESIGN_API_KEY }}
           phone-number: ${{ inputs.phone_number }}
           account-lifecycle-event: ${{ inputs.account_lifecycle_event }}
 
